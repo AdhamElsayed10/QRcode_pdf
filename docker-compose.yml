@@ -1,0 +1,47 @@
+version: '3.9'
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: pdf_qr_db
+    ports:
+      - '5433:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      - db
+    ports:
+      - '5001:5000'
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/pdf_qr_db
+      JWT_SECRET: dev_secret_change_in_production_min_32_chars
+      JWT_EXPIRES_IN: 8h
+      ADMIN_EMAIL: admin@example.com
+      ADMIN_PASSWORD: ChangeMe_12345
+      PUBLIC_APP_URL: http://localhost:5001
+      MAX_FILE_SIZE_MB: 20
+      CORS_ORIGIN: http://localhost:5174
+    volumes:
+      - ./backend/uploads:/app/uploads
+
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - '5174:5173'
+    environment:
+      VITE_API_PROXY: http://backend:5000
+
+volumes:
+  pgdata:
